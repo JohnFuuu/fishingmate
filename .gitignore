@@ -23,3 +23,5 @@ logs/
 /test-results/
 /playwright-report/
 /.superpowers/
+!.env.example
+/.vitest/

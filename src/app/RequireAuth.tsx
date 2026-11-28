@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { AsyncState } from '@/components/AsyncState'
 import { useMyProfile } from '@/features/profile/queries'
 import { useAuth } from './AuthProvider'
+import { safeNext } from '@/features/auth/safeNext'
 
 const Spinner = () => <div className="loading-state" role="status"><span className="spinner" />Loading…</div>
 
@@ -25,8 +26,8 @@ export function RequireSessionOnly() {
   const auth = useAuth()
   const { pathname, search } = useLocation()
   const profile = useMyProfile()
-  const params = new URLSearchParams(search)
+  const next = safeNext(new URLSearchParams(search).get('next'))
   if (auth.status === 'loading') return <Spinner />
-  if (auth.status === 'signedOut') return <Navigate to={`/sign-in?next=${encodeURIComponent(params.get('next') ?? pathname)}`} replace />
-  return <AsyncState query={profile}>{p => (p ? <Navigate to={params.get('next') ?? '/'} replace /> : <Outlet />)}</AsyncState>
+  if (auth.status === 'signedOut') return <Navigate to={`/sign-in?next=${encodeURIComponent(next === '/' ? pathname : next)}`} replace />
+  return <AsyncState query={profile}>{p => (p ? <Navigate to={next} replace /> : <Outlet />)}</AsyncState>
 }

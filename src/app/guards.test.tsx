@@ -70,6 +70,12 @@ describe('signed-in users', () => {
     expect(router.state.location.pathname).toBe('/activities')
   })
 
+  it.each(['//evil.com', 'https://evil.com', '/sign-in'])('who already have a profile ignore unsafe next=%s on onboarding', async next => {
+    const { router } = renderApp(`/onboarding?next=${encodeURIComponent(next)}`, { auth: SIGNED_IN })
+    await screen.findByRole('heading', { name: 'Find your next cast' })
+    expect(router.state.location.pathname).toBe('/')
+  })
+
   it('see a retry screen when the profile fails to load', async () => {
     vi.mocked(getMyProfile).mockImplementation(async () => { throw new TypeError('Failed to fetch') })
     renderApp('/messages', { auth: SIGNED_IN })
