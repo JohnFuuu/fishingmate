@@ -4,7 +4,7 @@ import { Icon } from '@/components/Icon'
 import type { IconName } from '@/components/icons'
 import { Avatar } from '@/components/Avatar'
 import { useConversations } from '@/features/messages/queries'
-import { useCurrentProfile } from '@/features/profile/queries'
+import { useMyProfile } from '@/features/profile/queries'
 
 const NAV: { to: string; icon: IconName; label: string; match: (p: string) => boolean }[] = [
   { to: '/', icon: 'compass', label: 'Discover', match: p => p === '/' || p.startsWith('/spots') },
@@ -15,7 +15,7 @@ const NAV: { to: string; icon: IconName; label: string; match: (p: string) => bo
 
 export function AppShell() {
   const { pathname } = useLocation()
-  const profile = useCurrentProfile()
+  const profile = useMyProfile()
   const unread = useConversations().data?.reduce((n, c) => n + c.unreadCount, 0) ?? 0
 
   useEffect(() => { window.scrollTo?.({ top: 0 }) }, [pathname])

@@ -14,6 +14,8 @@ import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NotFoundPage } from './NotFoundPage'
 import { SignInPage } from '@/features/auth/SignInPage'
 import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage'
+import { OnboardingPage } from '@/features/auth/OnboardingPage'
+import { EditProfilePage } from '@/features/profile/EditProfilePage'
 
 /** One URL per page in spec §4.1. */
 export const routes: RouteObject[] = [
@@ -31,7 +33,9 @@ export const routes: RouteObject[] = [
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'auth/callback', element: <AuthCallbackPage /> },
       { path: 'friends', element: <FriendsPage /> },
+      { path: 'onboarding', element: <OnboardingPage /> },
       { path: 'profile', element: <ProfilePage /> },
+      { path: 'profile/edit', element: <EditProfilePage /> },
       { path: 'notifications', element: <NotificationsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

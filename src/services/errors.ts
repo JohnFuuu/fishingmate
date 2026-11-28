@@ -16,6 +16,8 @@ export type ServiceErrorCode =
   | 'NOT_FRIENDS'
   | 'EMPTY_MESSAGE'
   | 'MESSAGE_TOO_LONG'
+  | 'USERNAME_TAKEN'
+  | 'SERVER_ERROR'
 
 export class ServiceError extends Error {
   constructor(
