@@ -9,7 +9,10 @@ export function getSupabaseConfigError(env: { VITE_SUPABASE_URL?: string; VITE_S
   return missing.length ? `Missing configuration: ${missing.join(', ')}. Copy .env.example to .env.local and fill it in.` : null
 }
 
-/** The one browser client. Uses only the public (publishable/anon) key; RLS protects the data. */
+/**
+ * The one browser client. `implicit` flow so a magic link works even when opened in a different
+ * browser/app than the one that requested it (PKCE would require the same browser).
+ * Uses only the public (publishable/anon) key; RLS protects the data. */
 export const supabase: SupabaseClient = createClient(url || 'http://localhost:54321', anonKey || 'missing-key', {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
 })

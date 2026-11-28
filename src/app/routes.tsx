@@ -12,8 +12,10 @@ import { FriendsPage } from '@/features/friends/FriendsPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NotFoundPage } from './NotFoundPage'
+import { SignInPage } from '@/features/auth/SignInPage'
+import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage'
 
-/** One URL per page in spec §4.1. `/sign-in` arrives with auth in P2. */
+/** One URL per page in spec §4.1. */
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
@@ -26,6 +28,8 @@ export const routes: RouteObject[] = [
       { path: 'activities/:activityId', element: <ActivityDetailsPage /> },
       { path: 'messages', element: <MessagesPage /> },
       { path: 'messages/:conversationId', element: <ConversationPage /> },
+      { path: 'sign-in', element: <SignInPage /> },
+      { path: 'auth/callback', element: <AuthCallbackPage /> },
       { path: 'friends', element: <FriendsPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'notifications', element: <NotificationsPage /> },
