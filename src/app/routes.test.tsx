@@ -1,11 +1,19 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '@/test/renderApp'
 import { resetMockDb, setMockFailure, setMockLatency } from '@/services/mock/db'
 import { SEED } from '@/services/mock/seed'
+import { getMyProfile } from '@/services/profiles'
+import { SIGNED_IN, TEST_PROFILE } from '@/test/profileMock'
 
-beforeEach(() => { resetMockDb(); setMockLatency(0); setMockFailure(null) })
+vi.mock('@/services/profiles', async orig => ({ ...(await orig<typeof import('@/services/profiles')>()), getMyProfile: vi.fn() }))
+
+beforeEach(() => {
+  resetMockDb(); setMockLatency(0); setMockFailure(null)
+  vi.mocked(getMyProfile).mockReset()
+  vi.mocked(getMyProfile).mockResolvedValue(TEST_PROFILE)
+})
 
 describe('routing', () => {
   it('opens the activity named in the URL', async () => {
@@ -35,7 +43,7 @@ describe('routing', () => {
   })
 
   it('updates places left after joining from the list', async () => {
-    renderApp('/activities')
+    renderApp('/activities', { auth: SIGNED_IN })
     const card = (await screen.findByRole('heading', { name: 'After-work harbour cast' })).closest('article')!
     expect(within(card).getByText('1 spot left')).toBeInTheDocument()
     await userEvent.click(within(card).getByRole('button', { name: 'Join' }))
@@ -53,7 +61,7 @@ describe('routing', () => {
   })
 
   it('creates an activity with the chosen times and opens it', async () => {
-    const { router } = renderApp(`/activities/new?spotId=${SEED.spots.murraysBay}`)
+    const { router } = renderApp(`/activities/new?spotId=${SEED.spots.murraysBay}`, { auth: SIGNED_IN })
     await screen.findByText('Murrays Bay Wharf')
     await userEvent.type(screen.getByLabelText('Activity name'), 'Dawn patrol')
     await userEvent.type(screen.getByLabelText('What’s the plan?'), 'Meet at the ramp')
@@ -65,7 +73,7 @@ describe('routing', () => {
   })
 
   it('rejects an end time before the start time', async () => {
-    renderApp(`/activities/new?spotId=${SEED.spots.murraysBay}`)
+    renderApp(`/activities/new?spotId=${SEED.spots.murraysBay}`, { auth: SIGNED_IN })
     await screen.findByText('Murrays Bay Wharf')
     await userEvent.type(screen.getByLabelText('Activity name'), 'Backwards')
     const end = screen.getByLabelText('End')

@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from '@/components/Icon'
 import type { IconName } from '@/components/icons'
 import { Avatar } from '@/components/Avatar'
 import { useConversations } from '@/features/messages/queries'
 import { useMyProfile } from '@/features/profile/queries'
+import { useAuth } from './AuthProvider'
 
 const NAV: { to: string; icon: IconName; label: string; match: (p: string) => boolean }[] = [
   { to: '/', icon: 'compass', label: 'Discover', match: p => p === '/' || p.startsWith('/spots') },
@@ -15,8 +16,11 @@ const NAV: { to: string; icon: IconName; label: string; match: (p: string) => bo
 
 export function AppShell() {
   const { pathname } = useLocation()
+  const auth = useAuth()
   const profile = useMyProfile()
-  const unread = useConversations().data?.reduce((n, c) => n + c.unreadCount, 0) ?? 0
+  const signedIn = auth.status === 'signedIn'
+  const conversations = useConversations()
+  const unread = signedIn ? conversations.data?.reduce((n, c) => n + c.unreadCount, 0) ?? 0 : 0
 
   useEffect(() => { window.scrollTo?.({ top: 0 }) }, [pathname])
 
@@ -30,9 +34,11 @@ export function AppShell() {
         <nav aria-label="Main">
           {NAV.map(n => <NavLink key={n.to} to={n.to} className={cls(n.match)}><Icon name={n.icon} /><span>{n.label}</span>{badge(n.to)}</NavLink>)}
         </nav>
-        {profile.data && (
-          <div className="nav-profile"><Avatar name={profile.data.displayName} size="sm" /><span><strong>{profile.data.displayName}</strong><small>{profile.data.homeArea}</small></span></div>
-        )}
+        {signedIn && profile.data ? (
+          <Link to="/profile" className="nav-profile"><Avatar name={profile.data.displayName} size="sm" /><span><strong>{profile.data.displayName}</strong><small>{profile.data.homeArea}</small></span></Link>
+        ) : auth.status === 'signedOut' ? (
+          <Link to="/sign-in" className="nav-profile"><span><strong>Sign in</strong><small>Join activities and chat</small></span></Link>
+        ) : null}
       </aside>
       <main><Outlet /></main>
       <nav className="mobile-nav" aria-label="Main">

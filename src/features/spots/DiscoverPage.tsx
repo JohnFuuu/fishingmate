@@ -10,6 +10,7 @@ import { listSpots } from '@/services/spots'
 import { useActivities } from '@/features/activities/queries'
 import { useNotifications } from '@/features/notifications/queries'
 import { useSpecies } from './queries'
+import { useAuth } from '@/app/AuthProvider'
 import type { Spot } from '@/types'
 
 const distance = (s: Spot) => formatDistance(haversineKm(AUCKLAND_CENTER, s.location))
@@ -23,7 +24,9 @@ export function DiscoverPage() {
   const spots = useQuery({ queryKey: ['spots', filter], queryFn: () => listSpots(filter), placeholderData: keepPreviousData })
   const species = useSpecies()
   const activities = useActivities()
-  const unreadNotifications = useNotifications().data?.some(n => !n.readAt) ?? false
+  const signedIn = useAuth().status === 'signedIn'
+  const notifications = useNotifications()
+  const unreadNotifications = signedIn && (notifications.data?.some(n => !n.readAt) ?? false)
   const selected = spots.data?.find(s => s.id === selectedId)
   const activityCount = activities.data?.length ?? 0
 
@@ -32,7 +35,9 @@ export function DiscoverPage() {
       <PageHeader
         title="Find your next cast"
         subtitle="Auckland, New Zealand"
-        action={<Link to="/notifications" aria-label="Notifications" className="icon-btn relative"><Icon name="bell" />{unreadNotifications && <i className="notification-dot" />}</Link>}
+        action={signedIn
+          ? <Link to="/notifications" aria-label="Notifications" className="icon-btn relative"><Icon name="bell" />{unreadNotifications && <i className="notification-dot" />}</Link>
+          : <Link to="/sign-in" className="small-outline">Sign in</Link>}
       />
       <div className="px-4 lg:px-8">
         <div className="search-row">

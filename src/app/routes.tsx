@@ -12,6 +12,7 @@ import { FriendsPage } from '@/features/friends/FriendsPage'
 import { ProfilePage } from '@/features/profile/ProfilePage'
 import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { NotFoundPage } from './NotFoundPage'
+import { RequireAuth, RequireSessionOnly } from './RequireAuth'
 import { SignInPage } from '@/features/auth/SignInPage'
 import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage'
 import { OnboardingPage } from '@/features/auth/OnboardingPage'
@@ -22,21 +23,27 @@ export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
+      // Public: browsing spots and activities (spec §3.1, §7.1).
       { index: true, element: <DiscoverPage /> },
-      { path: 'spots/new', element: <CreateSpotPage /> },
       { path: 'spots/:spotId', element: <SpotDetailsPage /> },
       { path: 'activities', element: <ActivitiesPage /> },
-      { path: 'activities/new', element: <CreateActivityPage /> },
       { path: 'activities/:activityId', element: <ActivityDetailsPage /> },
-      { path: 'messages', element: <MessagesPage /> },
-      { path: 'messages/:conversationId', element: <ConversationPage /> },
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'auth/callback', element: <AuthCallbackPage /> },
-      { path: 'friends', element: <FriendsPage /> },
-      { path: 'onboarding', element: <OnboardingPage /> },
-      { path: 'profile', element: <ProfilePage /> },
-      { path: 'profile/edit', element: <EditProfilePage /> },
-      { path: 'notifications', element: <NotificationsPage /> },
+      { element: <RequireSessionOnly />, children: [{ path: 'onboarding', element: <OnboardingPage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: 'spots/new', element: <CreateSpotPage /> },
+          { path: 'activities/new', element: <CreateActivityPage /> },
+          { path: 'messages', element: <MessagesPage /> },
+          { path: 'messages/:conversationId', element: <ConversationPage /> },
+          { path: 'friends', element: <FriendsPage /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'profile/edit', element: <EditProfilePage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
+        ],
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

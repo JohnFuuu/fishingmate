@@ -13,6 +13,7 @@ import { useFriends } from '@/features/friends/queries'
 import { useOpenDirect } from '@/features/messages/queries'
 import { useActivity, useAddTodo, useTodos, useToggleTodo } from './queries'
 import { useToggleJoin } from './useToggleJoin'
+import { useRequireSignIn } from '@/app/useRequireSignIn'
 
 const VISIBILITY_LABEL = { public: 'PUBLIC ACTIVITY', friends: 'FRIENDS ONLY', invite_only: 'INVITE ONLY' } as const
 
@@ -32,16 +33,19 @@ function ActivityDetails({ a }: { a: ActivitySummary }) {
   const [inviting, setInviting] = useState(false)
   const { toggle, busyId } = useToggleJoin()
   const openDirect = useOpenDirect()
+  const ensureSignedIn = useRequireSignIn()
+  const invite = () => { if (ensureSignedIn()) setInviting(true) }
   const day = formatDayNumber(a.startsAt)
   const full = a.spotsLeft === 0
 
   async function messageHost() {
+    if (!ensureSignedIn()) return
     try { navigate(`/messages/${await openDirect.mutateAsync(a.hostUserId)}`) } catch (e) { toast(errorMessage(e)) }
   }
 
   return (
     <div>
-      <PageHeader title="Activity details" back="/activities" action={<button aria-label="Invite friends" onClick={() => setInviting(true)} className="icon-btn"><Icon name="users" /></button>} />
+      <PageHeader title="Activity details" back="/activities" action={<button aria-label="Invite friends" onClick={invite} className="icon-btn"><Icon name="users" /></button>} />
       <div className="detail-wrap">
         <div>
           <div className="activity-hero">
@@ -68,7 +72,7 @@ function ActivityDetails({ a }: { a: ActivitySummary }) {
                 {a.viewerIsMember ? 'Leave activity' : full ? 'Full' : 'Join activity'}
               </PrimaryButton>
             )}
-            <button onClick={() => setInviting(true)} className="secondary-btn"><Icon name="users" size={18} />Invite friends</button>
+            <button onClick={invite} className="secondary-btn"><Icon name="users" size={18} />Invite friends</button>
           </div>
         </div>
         <div>
