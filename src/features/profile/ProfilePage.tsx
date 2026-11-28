@@ -17,7 +17,9 @@ export function ProfilePage() {
   const unread = useNotifications().data?.filter(n => !n.readAt).length ?? 0
 
   async function handleSignOut() {
-    try { await signOut(); navigate('/') } catch (e) { toast(errorMessage(e)) }
+    // Leave the protected page first, otherwise its guard redirects to sign-in when the session ends.
+    navigate('/', { replace: true })
+    try { await signOut(); toast('Signed out') } catch (e) { toast(errorMessage(e)) }
   }
 
   return (

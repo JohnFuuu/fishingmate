@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router'
 import { Icon } from '@/components/Icon'
 import type { IconName } from '@/components/icons'
 import { Avatar } from '@/components/Avatar'
@@ -15,7 +15,7 @@ const NAV: { to: string; icon: IconName; label: string; match: (p: string) => bo
 ]
 
 export function AppShell() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const auth = useAuth()
   const profile = useMyProfile()
   const signedIn = auth.status === 'signedIn'
@@ -23,6 +23,9 @@ export function AppShell() {
   const unread = signedIn ? conversations.data?.reduce((n, c) => n + c.unreadCount, 0) ?? 0 : 0
 
   useEffect(() => { window.scrollTo?.({ top: 0 }) }, [pathname])
+
+  // Every signed-in user needs a profile (username) before using the app, even on public pages.
+  const needsOnboarding = signedIn && profile.isSuccess && profile.data === null && !['/onboarding', '/auth/callback', '/sign-in'].includes(pathname)
 
   const badge = (to: string) => (to === '/messages' && unread > 0 ? <i aria-label={`${unread} unread`}>{unread}</i> : null)
   const cls = (match: (p: string) => boolean) => (match(pathname) ? 'active' : '')
@@ -40,7 +43,7 @@ export function AppShell() {
           <Link to="/sign-in" className="nav-profile"><span><strong>Sign in</strong><small>Join activities and chat</small></span></Link>
         ) : null}
       </aside>
-      <main><Outlet /></main>
+      <main>{needsOnboarding ? <Navigate to={`/onboarding?next=${encodeURIComponent(pathname + search)}`} replace /> : <Outlet />}</main>
       <nav className="mobile-nav" aria-label="Main">
         {NAV.map(n => <NavLink key={n.to} to={n.to} className={cls(n.match)}><span className="relative"><Icon name={n.icon} />{badge(n.to)}</span><small>{n.label}</small></NavLink>)}
       </nav>

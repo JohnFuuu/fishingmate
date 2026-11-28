@@ -51,6 +51,13 @@ describe('signed-in users', () => {
     expect(new URLSearchParams(router.state.location.search).get('next')).toBe('/messages')
   })
 
+  it.each(['/', '/activities'])('without a profile are sent to onboarding from public page %s', async path => {
+    vi.mocked(getMyProfile).mockResolvedValue(null)
+    const { router } = renderApp(path, { auth: SIGNED_IN })
+    expect(await screen.findByRole('button', { name: 'Create profile' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/onboarding')
+  })
+
   it('with a profile reach protected pages and see their name', async () => {
     renderApp('/messages', { auth: SIGNED_IN })
     expect(await screen.findByRole('heading', { name: 'Messages' })).toBeInTheDocument()
