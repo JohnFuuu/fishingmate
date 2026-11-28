@@ -78,6 +78,20 @@ describe('profiles RLS', () => {
     expect(free.data).toBe(true)
   })
 
+  it('does not let anonymous visitors create or edit profiles', async () => {
+    const ins = await anonClient().from('profiles').insert({ user_id: a.userId, username: uniqueName('anon'), display_name: 'Anon' })
+    expect(ins.error?.code).toBe('42501')
+    const { data } = await anonClient().from('profiles').update({ display_name: 'Anon' }).eq('user_id', a.userId).select()
+    expect(data ?? []).toEqual([])
+  })
+
+  it('does not let users set or change bookkeeping columns', async () => {
+    const ins = await b.client.from('profiles').insert({ user_id: b.userId, username: uniqueName('bob'), display_name: 'Bob', created_at: '2000-01-01T00:00:00Z' })
+    expect(ins.error?.code).toBe('42501')
+    const upd = await a.client.from('profiles').update({ user_id: b.userId }).eq('user_id', a.userId)
+    expect(upd.error?.code).toBe('42501')
+  })
+
   it('exposes the Auckland region', async () => {
     const { data } = await anonClient().from('regions').select('code, name, country_code')
     expect(data).toContainEqual({ code: 'NZ-AUK', name: 'Auckland', country_code: 'NZ' })
