@@ -12,7 +12,7 @@ Requires Node 22+, pnpm 10, and Docker (for the local database).
 ```bash
 pnpm install
 cp .env.example .env.local   # then fill in the two Supabase values
-pnpm dev                     # http://localhost:8443
+pnpm dev                     # http://localhost:5173 (override with PORT=…)
 ```
 
 `.env.local` holds only public values: the project URL and the **publishable** (anon) key. Never put the `service_role`/secret key in it.
@@ -49,7 +49,7 @@ The DB and e2e suites refuse to run against anything but `localhost`.
 
 ## Sign-in
 
-Email magic links (no passwords). In the Supabase dashboard → **Authentication → URL Configuration**, the Site URL and Redirect URLs must include every address the app is opened at, e.g. `http://localhost:8443/**`.
+Email magic links (no passwords). In the Supabase dashboard → **Authentication → URL Configuration**, the Site URL and Redirect URLs must include every address the app is opened at, e.g. `http://localhost:5173/**`.
 The free plan's built-in mailer sends only a few emails per hour; connect a custom SMTP provider if that becomes a problem.
 
 ## Troubleshooting
