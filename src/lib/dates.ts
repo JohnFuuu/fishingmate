@@ -69,3 +69,22 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
   const days = Math.round(hours / 24)
   return days === 1 ? 'Yesterday' : `${days} days ago`
 }
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdayEn = fmt({ weekday: 'short' })
+const enUs = new Intl.DateTimeFormat('en-US', { timeZone: APP_TIME_ZONE, weekday: 'short' })
+
+/** 0 = Sunday … 6 = Saturday, in Auckland. */
+export function aucklandWeekday(iso: string): number {
+  return WEEKDAYS.indexOf(enUs.format(new Date(iso)))
+}
+
+/** Compact list timestamp: "9:42 AM" today, "Tue" within 6 days, else "20 Nov". */
+export function formatShortWhen(iso: string, now: Date = new Date()): string {
+  const day = toAucklandDateInput(iso)
+  if (day === toAucklandDateInput(now.toISOString())) return formatTime(iso)
+  const days = (now.getTime() - new Date(iso).getTime()) / 86_400_000
+  if (days < 6) return weekdayEn.format(new Date(iso))
+  const d = new Date(iso)
+  return `${dayNum.format(d)} ${monthShort.format(d)}`
+}

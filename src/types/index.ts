@@ -81,6 +81,8 @@ export type ActivityMember = { activityId: Id; userId: Id; role: MemberRole; sta
 export type ActivitySummary = Activity & {
   host: Profile
   spot: Pick<Spot, 'id' | 'name' | 'area' | 'visibility'>
+  /** False when the viewer may only see the general area (private spot, not yet joined). */
+  spotVisible: boolean
   members: Profile[]
   memberCount: number
   spotsLeft: number | null

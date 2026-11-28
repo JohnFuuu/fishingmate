@@ -55,6 +55,7 @@ export function summarizeActivity(db: MockDb, a: Activity): ActivitySummary {
     spot: spotVisible
       ? { id: spot.id, name: spot.name, area: spot.area, visibility: spot.visibility }
       : { id: spot.id, name: 'Private spot', area: spot.area, visibility: 'private' },
+    spotVisible,
     members: joined.map(m => profileOf(db, m.userId)),
     memberCount: joined.length,
     spotsLeft: a.maxParticipants == null ? null : Math.max(0, a.maxParticipants - joined.length),
