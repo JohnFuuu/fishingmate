@@ -44,6 +44,7 @@ function SpotForm({ spot }: { spot?: Spot }) {
   const [location, setLocation] = useState<LngLat | null>(spot?.location ?? null)
   const [focus, setFocus] = useState<{ location: LngLat } | null>(null)
   const [locError, setLocError] = useState<string | null>(null)
+  const [mapFailed, setMapFailed] = useState(false)
   const [errors, setErrors] = useState<{ name?: string; location?: string }>({})
   const saving = create.isPending || update.isPending
 
@@ -92,8 +93,9 @@ function SpotForm({ spot }: { spot?: Spot }) {
           <PlaceSearch onPick={p => { place(p.location); setFocus({ location: p.location }) }} />
           <div className="relative mt-3 overflow-hidden rounded-2xl">
             <SpotMap placing placed={location} onPlace={place} focus={focus} center={spot?.location} zoom={spot ? 14 : undefined}
-              className="h-72 lg:h-[420px]" label="Map for placing your spot" />
-            {!location && <span className="place-hint pointer-events-none"><Icon name="pin" />Tap the map to drop a pin</span>}
+              className="h-72 lg:h-[420px]" label="Map for placing your spot" onError={() => setMapFailed(true)} />
+            {!location && !mapFailed && <span className="place-hint pointer-events-none"><Icon name="pin" />Tap the map to drop a pin</span>}
+            {mapFailed && <div className="map-notice" role="status">Map unavailable — search for a place or use your location to set the pin.</div>}
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <p className="field-help">{location ? `Pin placed · ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)} · drag to adjust` : 'Zoom in for accuracy.'}</p>

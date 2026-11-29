@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { AttributionControl, Map as MapLibre, Marker, NavigationControl, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl'
+import { AttributionControl, Map as MapLibre, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type MapLayerMouseEvent } from 'maplibre-gl'
+// Vite bundles MapLibre's worker (with its shared chunk) and gives us its URL; the default lookup breaks under Vite's dep pre-bundling.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Point } from 'geojson'
 import type { Bounds } from '@/lib/geo'
@@ -26,6 +28,8 @@ export type SpotMapProps = {
   className?: string
   label?: string
 }
+
+setWorkerUrl(workerUrl)
 
 const SOURCE = 'spots'
 const TEAL = '#147b78'

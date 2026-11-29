@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp } from '@/test/renderApp'
+import { fakeMap } from '@/test/FakeSpotMap'
 import { SIGNED_IN, TEST_PROFILE } from '@/test/profileMock'
 import { getMyProfile } from '@/services/profiles'
 import { createSpot, getSpot, listSpecies, updateSpot } from '@/services/spots'
@@ -64,6 +65,12 @@ describe('flag a spot', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Use my location' }))
     expect(await screen.findByText('Location is off — tap the map to place your spot.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tap map' })).toBeInTheDocument()
+  })
+
+  it('offers search and location when the map cannot render', async () => {
+    fakeMap.fail = true
+    renderApp('/spots/new', { auth: SIGNED_IN })
+    expect(await screen.findByText(/Map unavailable — search for a place or use your location/)).toBeInTheDocument()
   })
 
   it('moves the map and drops the pin on a searched place', async () => {

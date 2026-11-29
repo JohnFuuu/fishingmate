@@ -14,6 +14,6 @@ test('discover → activities → activity details by URL', async ({ page }) => 
 test('spot list view links to spot details', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'List' }).click()
-  await page.getByRole('link', { name: /Musick Point/ }).click()
-  await expect(page.getByRole('heading', { name: 'Musick Point' })).toBeVisible()
+  await page.getByRole('link', { name: /Westhaven breakwater/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sample: Westhaven breakwater' })).toBeVisible()
 })
