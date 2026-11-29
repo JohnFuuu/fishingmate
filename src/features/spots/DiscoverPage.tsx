@@ -100,7 +100,7 @@ export function DiscoverPage() {
             {!clamped && <div className="map-notice" role="status">FishingMate covers the Auckland region for now.</div>}
             {spots.isError && <div className="map-notice" role="alert">Couldn’t load spots. <button className="text-link inline" onClick={() => spots.refetch()}>Retry</button></div>}
             {clamped && spots.isSuccess && spots.data.length === 0 && !query && !fish && (
-              <div className="map-notice" role="status">No spots here yet — <Link to="/spots/new" className="text-link inline">be the first to add one</Link>.</div>
+              <div className="map-notice" role="status">No spots here yet — <Link to="/spots/new" className="text-link inline">be the first to add one</Link></div>
             )}
             {selected && (
               <div className="spot-preview">

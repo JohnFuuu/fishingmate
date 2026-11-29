@@ -65,7 +65,7 @@ export function SpotMap({ pins = [], selectedId, onSelect, onViewChange, placing
     }
     mapRef.current = map
     map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.addControl(new NavigationControl({ showCompass: false }), 'bottom-right')
 
     let viewTimer: number | undefined
     const reportView = () => {
