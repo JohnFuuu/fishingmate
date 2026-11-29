@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '@/components/Icon'
 import { AsyncState } from '@/components/AsyncState'
 import { SpotMap } from '@/components/map/SpotMap'
-import { AUCKLAND_VIEW, clampBounds, type MapPin } from '@/components/map/mapUtils'
+import { AUCKLAND_VIEW, clampBounds, REGION_BOUNDS, type MapPin } from '@/components/map/mapUtils'
 import { EmptyState, FishTag, PageHeader } from '@/components/ui'
 import { useToast } from '@/components/Toast'
 import { AUCKLAND_CENTER, formatDistance, haversineKm, type Bounds } from '@/lib/geo'
@@ -27,7 +27,8 @@ export function DiscoverPage() {
   const [me, setMe] = useState<LngLat | null>(null)
   const [focus, setFocus] = useState<{ location: LngLat } | null>(null)
 
-  const clamped = clampBounds(bounds)
+  // Without a working map there's no viewport to pan, so the list covers the whole region (still capped at 200).
+  const clamped = mapFailed ? REGION_BOUNDS : clampBounds(bounds)
   const spots = useSpotsInView(clamped ? { bounds: clamped, species: fish ?? undefined, query } : null)
   const species = useSpecies()
   const activities = useActivities()

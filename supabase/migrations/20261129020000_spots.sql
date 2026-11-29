@@ -6,7 +6,7 @@
 -- down:
 --   drop function if exists public.my_spot_count(), public.update_spot(uuid, jsonb), public.create_spot(jsonb),
 --     public.get_spot(uuid), public.spots_in_view(float8, float8, float8, float8, text, text, int),
---     public.spot_location(public.spots), public.set_spot_children(uuid, jsonb);
+--     public.spot_location(public.spots), public.is_spot_owner(public.spots), public.set_spot_children(uuid, jsonb);
 --   drop table if exists public.spot_gear_recommendations, public.spot_species, public.spots, public.fish_species;
 --   (postgis extension left installed)
 
@@ -43,12 +43,20 @@ create table public.spots (
   safety_notes text check (safety_notes is null or char_length(safety_notes) <= 1000),
   visibility text not null default 'private' check (visibility in ('private', 'public')),
   status text not null default 'published' check (status in ('draft', 'published', 'hidden')),
+  -- The only position non-owners can see, filter or sort by: snapped to a 0.01° (~1 km) grid when approximate.
+  display_point extensions.geometry(Point, 4326) generated always as (
+    case when location_visibility = 'approximate' then extensions.st_setsrid(extensions.st_makepoint(
+      round(extensions.st_x(location::extensions.geometry)::numeric, 2)::float8,
+      round(extensions.st_y(location::extensions.geometry)::numeric, 2)::float8), 4326)
+    else location::extensions.geometry end
+  ) stored,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create index spots_location_idx on public.spots using gist (location);
 create index spots_location_geom_idx on public.spots using gist ((location::extensions.geometry));
+create index spots_display_point_idx on public.spots using gist (display_point);
 create index spots_region_visibility_status_idx on public.spots (region_code, visibility, status);
 create index spots_created_by_idx on public.spots (created_by);
 
@@ -99,20 +107,27 @@ create policy "own spot gear" on public.spot_gear_recommendations for all to aut
 revoke all on public.fish_species, public.spots, public.spot_species, public.spot_gear_recommendations from anon, authenticated;
 grant select on public.fish_species to anon, authenticated;
 grant select on public.spots to authenticated;
-grant insert (created_by, region_code, name, area, description, location, location_visibility, access_notes, safety_notes, visibility, status)
+-- `status` is deliberately absent: hiding is a moderator action (spec §7.1) that owners must not undo.
+grant insert (created_by, region_code, name, area, description, location, location_visibility, access_notes, safety_notes, visibility)
   on public.spots to authenticated;
-grant update (name, area, description, location, location_visibility, access_notes, safety_notes, visibility, status)
+grant update (name, area, description, location, location_visibility, access_notes, safety_notes, visibility)
   on public.spots to authenticated;
 grant select, insert, delete on public.spot_species, public.spot_gear_recommendations to authenticated;
 
--- Location as seen by the current caller: exact for the creator or exact spots, else snapped to a ~1 km grid.
+-- True only when the caller is signed in AND created the spot (NULL owner or anonymous caller → false).
+create function public.is_spot_owner(s public.spots) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce(s.created_by = (select auth.uid()), false);
+$$;
+
+-- Location as seen by the current caller: exact for the owner or exact spots, else the snapped display_point.
 create function public.spot_location(s public.spots, out lng float8, out lat float8, out is_approximate boolean)
 language sql stable set search_path = '' as $$
   select
-    case when approx then round(extensions.st_x(s.location::extensions.geometry)::numeric, 2)::float8 else extensions.st_x(s.location::extensions.geometry) end,
-    case when approx then round(extensions.st_y(s.location::extensions.geometry)::numeric, 2)::float8 else extensions.st_y(s.location::extensions.geometry) end,
-    approx
-  from (select s.location_visibility = 'approximate' and s.created_by is distinct from (select auth.uid()) as approx) x;
+    extensions.st_x(case when x.approx then s.display_point else s.location::extensions.geometry end),
+    extensions.st_y(case when x.approx then s.display_point else s.location::extensions.geometry end),
+    x.approx
+  from (select s.location_visibility = 'approximate' and not public.is_spot_owner(s) as approx) x;
 $$;
 
 create function public.spots_in_view(
@@ -130,16 +145,23 @@ language sql stable security definer set search_path = '' as $$
   select s.id, s.name, s.area,
     coalesce((select array_agg(f.common_name order by f.common_name) from public.spot_species ss
               join public.fish_species f on f.id = ss.species_id where ss.spot_id = s.id), '{}'),
-    loc.lng, loc.lat, loc.is_approximate, s.visibility, s.created_by is not distinct from (select auth.uid())
+    loc.lng, loc.lat, loc.is_approximate, s.visibility, public.is_spot_owner(s)
   from public.spots s, box, lateral public.spot_location(s) loc
-  -- Planar bbox test (what a map viewport shows); avoids geography's antipodal-edge error for world-sized boxes.
-  where s.location::extensions.geometry operator(extensions.&&) extensions.st_makeenvelope(box.bw, box.bs, box.be, box.bn, 4326)
-    and (s.created_by = (select auth.uid()) or (s.visibility = 'public' and s.status = 'published'))
+  -- Planar bbox test (what a map viewport shows). Non-owners are matched on display_point only, so the
+  -- exact position of an approximate spot can't be recovered by probing with small boxes.
+  where (
+      (public.is_spot_owner(s) and s.location::extensions.geometry operator(extensions.&&) extensions.st_makeenvelope(box.bw, box.bs, box.be, box.bn, 4326))
+      or (not public.is_spot_owner(s) and s.display_point operator(extensions.&&) extensions.st_makeenvelope(box.bw, box.bs, box.be, box.bn, 4326))
+    )
+    and (public.is_spot_owner(s) or (s.visibility = 'public' and s.status = 'published'))
     and (spots_in_view.species is null or exists (
       select 1 from public.spot_species ss join public.fish_species f on f.id = ss.species_id
       where ss.spot_id = s.id and f.common_name = spots_in_view.species))
     and (q is null or btrim(q) = '' or (s.name || ' ' || s.area) ilike '%' || btrim(q) || '%')
-  order by extensions.st_distance(s.location, extensions.st_setsrid(extensions.st_makepoint((box.bw + box.be) / 2, (box.bs + box.bn) / 2), 4326)::extensions.geography)
+  -- Sort by the position the caller is allowed to see (sorting by the exact point would leak it too).
+  order by extensions.st_distance(
+    extensions.st_setsrid(extensions.st_makepoint(loc.lng, loc.lat), 4326)::extensions.geography,
+    extensions.st_setsrid(extensions.st_makepoint((box.bw + box.be) / 2, (box.bs + box.bn) / 2), 4326)::extensions.geography)
   limit least(greatest(coalesce(max_rows, 200), 0), 200);
 $$;
 
@@ -151,8 +173,7 @@ declare
 begin
   select * into s from public.spots where id = spot_id;
   -- `is not distinct from` keeps this false (not null) for anonymous callers, so the raise always fires.
-  if not found or not (s.created_by is not distinct from (select auth.uid()) and s.created_by is not null
-                       or (s.visibility = 'public' and s.status = 'published')) then
+  if not found or not (public.is_spot_owner(s) or (s.visibility = 'public' and s.status = 'published')) then
     raise exception 'Spot not found' using errcode = 'P0002';
   end if;
   select * into loc from public.spot_location(s);
@@ -165,7 +186,7 @@ begin
                          join public.fish_species f on f.id = ss.species_id where ss.spot_id = s.id), '[]'::json),
     'gear', coalesce((select json_agg(g.name order by g.name) from public.spot_gear_recommendations g
                       where g.spot_id = s.id and g.status = 'active'), '[]'::json),
-    'is_mine', s.created_by is not distinct from (select auth.uid()),
+    'is_mine', public.is_spot_owner(s),
     'created_at', s.created_at, 'updated_at', s.updated_at
   );
 end;
@@ -254,7 +275,7 @@ language sql stable security invoker set search_path = '' as $$
   select count(*)::int from public.spots where created_by = (select auth.uid());
 $$;
 
-revoke execute on function public.spot_location(public.spots), public.spots_in_view(float8, float8, float8, float8, text, text, int),
+revoke execute on function public.spot_location(public.spots), public.is_spot_owner(public.spots), public.spots_in_view(float8, float8, float8, float8, text, text, int),
   public.get_spot(uuid), public.set_spot_children(uuid, jsonb), public.create_spot(jsonb),
   public.update_spot(uuid, jsonb), public.my_spot_count() from public, anon, authenticated;
 grant execute on function public.spots_in_view(float8, float8, float8, float8, text, text, int), public.get_spot(uuid) to anon, authenticated;

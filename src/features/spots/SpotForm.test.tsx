@@ -77,7 +77,11 @@ describe('flag a spot', () => {
     vi.mocked(searchPlaces).mockResolvedValue([{ label: 'Takapuna Beach, Auckland', location: { lng: 174.77, lat: -36.79 } }])
     renderApp('/spots/new', { auth: SIGNED_IN })
     await userEvent.type(await screen.findByLabelText('Search for a place'), 'takapuna')
+    await new Promise(r => setTimeout(r, 700))
+    expect(searchPlaces).not.toHaveBeenCalled() // no search-as-you-type (Nominatim policy)
+    await userEvent.type(screen.getByLabelText('Search for a place'), '{Enter}')
     await userEvent.click(await screen.findByRole('button', { name: 'Takapuna Beach, Auckland' }))
+    expect(createSpot).not.toHaveBeenCalled() // Enter in the search box must not submit the spot form
     expect(screen.getByText(/Pin placed · -36.7900, 174.7700/)).toBeInTheDocument()
     expect(searchPlaces).toHaveBeenCalledTimes(1)
   })

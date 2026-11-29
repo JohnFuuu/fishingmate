@@ -7,14 +7,16 @@ let lastRequest = 0
 
 /**
  * Place search via OpenStreetMap Nominatim (NZ only, biased to Auckland). Only the typed text is sent.
- * Usage policy: ≤ 1 request/second and visible attribution — callers debounce, and we space requests here.
+ * Usage policy: ≤ 1 request/second, no search-as-you-type, visible attribution. Callers search only on explicit submit.
  */
 export async function searchPlaces(raw: string): Promise<PlaceResult[]> {
   const q = raw.trim()
   if (q.length < 3) return []
-  const wait = lastRequest + 1000 - Date.now()
+  // Reserve the next free 1 s slot *before* waiting, so concurrent calls can't share a slot.
+  const slot = Math.max(Date.now(), lastRequest + 1000)
+  lastRequest = slot
+  const wait = slot - Date.now()
   if (wait > 0) await new Promise(r => setTimeout(r, wait))
-  lastRequest = Date.now()
   const url = new URL(ENDPOINT)
   url.search = new URLSearchParams({ q, format: 'jsonv2', countrycodes: 'nz', viewbox: '174.4,-36.5,175.3,-37.2', limit: '5', 'accept-language': 'en' }).toString()
   const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } })

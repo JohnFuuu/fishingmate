@@ -23,3 +23,17 @@ describe('searchPlaces', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('rate limit', () => {
+  it('spaces concurrent requests at least 1 s apart', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    const times: number[] = []
+    vi.stubGlobal('fetch', vi.fn(async () => { times.push(Date.now()); return new Response('[]') }))
+    const all = Promise.all([searchPlaces('one place'), searchPlaces('two place')])
+    await vi.runAllTimersAsync()
+    await all
+    vi.useRealTimers()
+    expect(times).toHaveLength(2)
+    expect(times[1] - times[0]).toBeGreaterThanOrEqual(1000)
+  })
+})

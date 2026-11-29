@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { anonClient, createTestUser } from './helpers'
+import { adminClient, anonClient, createTestUser } from './helpers'
 
 type User = { client: SupabaseClient; userId: string }
 let a: User
@@ -86,6 +86,45 @@ describe('spots_in_view', () => {
   })
 })
 
+describe('approximate locations cannot be recovered', () => {
+  it('filters by the blurred point, so a tiny box around the exact point finds nothing', async () => {
+    const d = 0.00005
+    const tiny = { west: approx.lng - d, south: approx.lat - d, east: approx.lng + d, north: approx.lat + d }
+    const { data } = await anonClient().rpc('spots_in_view', { ...tiny, q: tag })
+    expect((data as any[]).map(r => r.id)).not.toContain(ids.approx)
+  })
+
+  it('finds the spot with a tiny box around the blurred point', async () => {
+    const { data: all } = await view(anonClient())
+    const blurred = (all as any[]).find(r => r.id === ids.approx)
+    const d = 0.00005
+    const { data } = await anonClient().rpc('spots_in_view', { west: blurred.lng - d, south: blurred.lat - d, east: blurred.lng + d, north: blurred.lat + d, q: tag })
+    expect((data as any[]).map(r => r.id)).toContain(ids.approx)
+  })
+
+  it('still lets the creator find their own spot by its exact point', async () => {
+    const d = 0.00005
+    const { data } = await a.client.rpc('spots_in_view', { west: approx.lng - d, south: approx.lat - d, east: approx.lng + d, north: approx.lat + d, q: tag })
+    expect((data as any[]).map(r => r.id)).toContain(ids.approx)
+  })
+})
+
+describe('spots whose owner deleted their account', () => {
+  it('stay blurred and are nobody’s', async () => {
+    const c = await createTestUser('spot-c')
+    const { data: id } = await c.client.rpc('create_spot', { payload: spot('Orphan', approx, { visibility: 'public', location_visibility: 'approximate' }) })
+    expect((await adminClient().auth.admin.deleteUser(c.userId)).error).toBeNull()
+    for (const client of [anonClient(), b.client]) {
+      const { data: one } = await client.rpc('get_spot', { spot_id: id })
+      expect(one).toMatchObject({ is_mine: false, location_is_approximate: true })
+      expect([one.lng, one.lat]).not.toEqual([approx.lng, approx.lat])
+      const { data: list } = await view(client)
+      const row = (list as any[]).find(r => r.id === id)
+      expect(row).toMatchObject({ is_mine: false, location_is_approximate: true })
+    }
+  })
+})
+
 describe('get_spot', () => {
   it('returns details including species and gear', async () => {
     const { data, error } = await anonClient().rpc('get_spot', { spot_id: ids.exact })
@@ -144,6 +183,24 @@ describe('writes', () => {
     expect(error?.code).toBe('P0002')
     const { data } = await anonClient().rpc('get_spot', { spot_id: ids.exact })
     expect(data.name).toBe(`Public exact ${tag}`)
+  })
+
+  it("does not let B update A's spot directly", async () => {
+    const { data } = await b.client.from('spots').update({ name: 'Hacked' }).eq('id', ids.exact).select()
+    expect(data ?? []).toEqual([])
+  })
+
+  it('does not let owners change moderation status', async () => {
+    const upd = await a.client.from('spots').update({ status: 'hidden' }).eq('id', ids.exact)
+    expect(upd.error?.code).toBe('42501')
+    const ins = await a.client.from('spots').insert({ created_by: a.userId, name: 'x', area: 'y', location: 'SRID=4326;POINT(174.7 -36.8)', status: 'published' })
+    expect(ins.error?.code).toBe('42501')
+  })
+
+  it("does not let B read A's species or gear rows directly", async () => {
+    const r1 = await b.client.from('spot_species').select('spot_id').eq('spot_id', ids.exact)
+    const r2 = await b.client.from('spot_gear_recommendations').select('id').eq('spot_id', ids.exact)
+    expect([r1.data ?? [], r2.data ?? []]).toEqual([[], []])
   })
 
   it('lets A update their spot, species and gear', async () => {
