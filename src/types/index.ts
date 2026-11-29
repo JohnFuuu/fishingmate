@@ -24,36 +24,44 @@ export type FishSpecies = { id: Id; commonName: string; scientificName: string |
 
 export type GearRecommendation = { id: Id; category: string; name: string; description: string | null }
 
+/** A spot as returned to the current viewer. `location` is already blurred server-side when approximate. */
 export type Spot = {
   id: Id
-  createdBy: Id
-  regionCode: string
+  name: string
+  area: string
+  description: string
+  accessNotes: string | null
+  safetyNotes: string | null
+  visibility: SpotVisibility
+  locationVisibility: LocationVisibility
+  status: SpotStatus
+  location: LngLat
+  locationIsApproximate: boolean
+  species: string[]
+  gear: string[]
+  isMine: boolean
+  createdAt: IsoDateTime
+  updatedAt: IsoDateTime
+}
+
+/** Lightweight spot for maps and lists (spots_in_view). */
+export type SpotPin = Pick<Spot, 'id' | 'name' | 'area' | 'species' | 'location' | 'locationIsApproximate' | 'visibility' | 'isMine'>
+
+/** Fields a user can set on a spot. All optional so the same shape serves updates. */
+export type SpotInput = Partial<{
   name: string
   area: string
   description: string
   location: LngLat
   locationVisibility: LocationVisibility
-  accessNotes: string | null
-  safetyNotes: string | null
+  accessNotes: string
+  safetyNotes: string
   visibility: SpotVisibility
-  status: SpotStatus
   species: string[]
-  gear: GearRecommendation[]
-  createdAt: IsoDateTime
-  updatedAt: IsoDateTime
-}
+  gear: string[]
+}>
 
-export type NewSpotInput = {
-  name: string
-  area: string
-  description?: string
-  location: LngLat
-  locationVisibility?: LocationVisibility
-  accessNotes?: string
-  safetyNotes?: string
-  visibility?: SpotVisibility
-  species?: string[]
-}
+export type NewSpotInput = SpotInput & { name: string; area: string; location: LngLat }
 
 export type ActivityVisibility = 'public' | 'friends' | 'invite_only'
 export type ActivityStatus = 'scheduled' | 'cancelled' | 'completed'
@@ -80,7 +88,7 @@ export type ActivityMember = { activityId: Id; userId: Id; role: MemberRole; sta
 /** Activity joined with what a list/detail page needs, from the current viewer's perspective. */
 export type ActivitySummary = Activity & {
   host: Profile
-  spot: Pick<Spot, 'id' | 'name' | 'area' | 'visibility'>
+  spot: Pick<Spot, 'id' | 'name' | 'area' | 'visibility'> & { /** True when it's a real (Supabase) spot page to link to. */ linkable: boolean }
   /** False when the viewer may only see the general area (private spot, not yet joined). */
   spotVisible: boolean
   members: Profile[]
@@ -98,6 +106,8 @@ export type NewActivityInput = {
   endsAt: IsoDateTime
   visibility: ActivityVisibility
   maxParticipants: number | null
+  /** P3→P4 bridge: snapshot of the real spot, stored by the demo activities service. Removed in P4. */
+  spot?: Pick<Spot, 'id' | 'name' | 'area' | 'visibility'>
 }
 
 export type Todo = {

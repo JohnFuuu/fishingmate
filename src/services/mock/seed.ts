@@ -1,5 +1,15 @@
 import { aucklandLocalToUtc, toAucklandDateInput } from '@/lib/dates'
-import type { ActivityMember, AppNotification, Activity, FishSpecies, Message, Profile, Spot, Todo } from '@/types'
+import type { ActivityMember, AppNotification, Activity, FishSpecies, GearRecommendation, LngLat, Message, Profile, Todo } from '@/types'
+
+/** Demo-only spot shape used by the mock activities until P4 (real spots live in Supabase). */
+export type DemoSpot = {
+  id: string; createdBy: string; regionCode: string; name: string; area: string; description: string; location: LngLat
+  locationVisibility: 'exact' | 'approximate'; accessNotes: string | null; safetyNotes: string | null
+  visibility: 'private' | 'public'; status: 'draft' | 'published' | 'hidden'; species: string[]; gear: GearRecommendation[]
+  createdAt: string; updatedAt: string
+  /** Snapshot of a real Supabase spot (P3→P4 bridge). */
+  real?: boolean
+}
 
 /** Fixed UUIDs so tests and links can reference seed rows. */
 const uid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`
@@ -19,7 +29,7 @@ export type MockDb = {
   viewerId: string
   profiles: Profile[]
   species: FishSpecies[]
-  spots: Spot[]
+  spots: DemoSpot[]
   activities: Activity[]
   members: ActivityMember[]
   todos: TodoRow[]
@@ -56,7 +66,7 @@ export function createSeed(now = new Date()): MockDb {
     userId, username: displayName.toLowerCase().replace(/\s+/g, '.'), displayName, avatarUrl: null, bio, regionCode: 'NZ-AUK', homeArea,
   })
 
-  const spot = (id: string, createdBy: string, name: string, area: string, lng: number, lat: number, species: string[], extra: Partial<Spot>): Spot => ({
+  const spot = (id: string, createdBy: string, name: string, area: string, lng: number, lat: number, species: string[], extra: Partial<DemoSpot>): DemoSpot => ({
     id, createdBy, regionCode: 'NZ-AUK', name, area, description: '', location: { lng, lat }, locationVisibility: 'exact',
     accessNotes: null, safetyNotes: null, visibility: 'public', status: 'published', species, gear: [], createdAt: created, updatedAt: created, ...extra,
   })

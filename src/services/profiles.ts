@@ -79,12 +79,11 @@ export async function isUsernameAvailable(name: string): Promise<boolean> {
   return data === true
 }
 
-export type ProfileStats = { spots: number; activities: number; friends: number }
+export type ProfileStats = { activities: number; friends: number }
 
-/** Demo numbers from the mock until spots (P3), activities (P4) and friends (P5) move to Supabase. */
+/** Demo numbers from the mock until activities (P4) and friends (P5) move to Supabase. */
 export function getProfileStats(): Promise<ProfileStats> {
   return run('profiles.stats', db => ({
-    spots: db.spots.filter(s => s.createdBy === db.viewerId).length,
     activities: db.members.filter(m => m.userId === db.viewerId && m.status === 'joined').length,
     friends: db.friendships.filter(f => f.includes(db.viewerId)).length,
   }))

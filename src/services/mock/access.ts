@@ -53,8 +53,8 @@ export function summarizeActivity(db: MockDb, a: Activity): ActivitySummary {
     host: profileOf(db, a.hostUserId),
     // Non-members only see the general area of a private spot (spec §4.3).
     spot: spotVisible
-      ? { id: spot.id, name: spot.name, area: spot.area, visibility: spot.visibility }
-      : { id: spot.id, name: 'Private spot', area: spot.area, visibility: 'private' },
+      ? { id: spot.id, name: spot.name, area: spot.area, visibility: spot.visibility, linkable: !!spot.real }
+      : { id: spot.id, name: 'Private spot', area: spot.area, visibility: 'private', linkable: false },
     spotVisible,
     members: joined.map(m => profileOf(db, m.userId)),
     memberCount: joined.length,

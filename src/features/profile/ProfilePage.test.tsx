@@ -4,9 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { renderApp } from '@/test/renderApp'
 import { getMyProfile, updateMyProfile } from '@/services/profiles'
 import { signOut } from '@/services/auth'
+import { getMySpotCount } from '@/services/spots'
 import type { Profile } from '@/types'
 
 vi.mock('@/services/profiles', async orig => ({ ...(await orig<typeof import('@/services/profiles')>()), getMyProfile: vi.fn(), updateMyProfile: vi.fn() }))
+vi.mock('@/services/spots', async orig => ({ ...(await orig<typeof import('@/services/spots')>()), getMySpotCount: vi.fn(async () => 7) }))
 vi.mock('@/services/auth', async orig => ({ ...(await orig<typeof import('@/services/auth')>()), signOut: vi.fn() }))
 
 const signedIn = { status: 'signedIn' as const, userId: 'u1', email: 'mia@example.com' }
@@ -26,6 +28,13 @@ describe('profile', () => {
     expect(await screen.findByRole('heading', { name: 'Mia Chen' })).toBeInTheDocument()
     expect(screen.getByText(/@mia/)).toBeInTheDocument()
     expect(screen.getByText('Rock fisher')).toBeInTheDocument()
+  })
+
+  it('shows the real number of spots I created', async () => {
+    renderApp('/profile', { auth: signedIn })
+    const stat = (await screen.findByText('Spots')).parentElement!
+    await vi.waitFor(() => expect(stat).toHaveTextContent('7'))
+    expect(getMySpotCount).toHaveBeenCalled()
   })
 
   it('signs out', async () => {

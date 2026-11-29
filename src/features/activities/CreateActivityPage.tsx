@@ -7,7 +7,8 @@ import { useToast } from '@/components/Toast'
 import { aucklandLocalToUtc, toAucklandDateInput } from '@/lib/dates'
 import { ServiceError, errorMessage } from '@/services/errors'
 import type { ActivityVisibility } from '@/types'
-import { useSpots } from '@/features/spots/queries'
+import { useSpot, useSpotsInView } from '@/features/spots/queries'
+import { REGION_BOUNDS } from '@/components/map/mapUtils'
 import { useCreateActivity } from './queries'
 
 const VISIBILITIES: { value: ActivityVisibility; label: string }[] = [
@@ -22,7 +23,8 @@ export function CreateActivityPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const [params] = useSearchParams()
-  const spots = useSpots()
+  const spots = useSpotsInView({ bounds: REGION_BOUNDS })
+  const preselected = useSpot(params.get('spotId') ?? '')
   const create = useCreateActivity()
   const [step, setStep] = useState<1 | 2>(params.get('spotId') ? 2 : 1)
   const [spotId, setSpotId] = useState(params.get('spotId') ?? '')
@@ -34,7 +36,7 @@ export function CreateActivityPage() {
   const [visibility, setVisibility] = useState<ActivityVisibility>('public')
   const [max, setMax] = useState(5)
   const [errors, setErrors] = useState<{ title?: string; time?: string }>({})
-  const spot = spots.data?.find(s => s.id === spotId)
+  const spot = spots.data?.find(s => s.id === spotId) ?? (preselected.data?.id === spotId ? preselected.data : undefined)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -50,7 +52,7 @@ export function CreateActivityPage() {
     setErrors(next)
     if (next.title || next.time) return
     try {
-      const a = await create.mutateAsync({ spotId, title, description, startsAt, endsAt, visibility, maxParticipants: max })
+      const a = await create.mutateAsync({ spotId, title, description, startsAt, endsAt, visibility, maxParticipants: max, spot: spot && { id: spot.id, name: spot.name, area: spot.area, visibility: spot.visibility } })
       toast('Activity created — your crew can now join')
       navigate(`/activities/${a.id}`)
     } catch (err) {
@@ -86,7 +88,7 @@ export function CreateActivityPage() {
         <form onSubmit={submit} className="narrow-form space-y-5" noValidate>
           <div className="selected-spot">
             <Icon name="pin" />
-            <span><small>SELECTED SPOT</small><strong>{spot?.name ?? (spots.isPending ? 'Loading…' : 'Spot unavailable')}</strong></span>
+            <span><small>SELECTED SPOT</small><strong>{spot?.name ?? (spots.isPending || preselected.isPending ? 'Loading…' : 'Spot unavailable')}</strong></span>
             <button type="button" onClick={() => setStep(1)}>Change</button>
           </div>
           <Field label="Activity name" error={errors.title}><input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Saturday sunrise session" /></Field>

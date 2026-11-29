@@ -6,13 +6,24 @@ import { resetMockDb, setMockFailure, setMockLatency } from '@/services/mock/db'
 import { SEED } from '@/services/mock/seed'
 import { getMyProfile } from '@/services/profiles'
 import { SIGNED_IN, TEST_PROFILE } from '@/test/profileMock'
+import { getSpot, listSpotsInView } from '@/services/spots'
+import type { Spot } from '@/types'
 
 vi.mock('@/services/profiles', async orig => ({ ...(await orig<typeof import('@/services/profiles')>()), getMyProfile: vi.fn() }))
+vi.mock('@/services/spots', async orig => ({ ...(await orig<typeof import('@/services/spots')>()), getSpot: vi.fn(), listSpotsInView: vi.fn() }))
+
+const wharf: Spot = {
+  id: SEED.spots.murraysBay, name: 'Murrays Bay Wharf', area: 'North Shore', description: '', accessNotes: null, safetyNotes: null, visibility: 'public',
+  locationVisibility: 'exact', status: 'published', location: { lng: 174.7569, lat: -36.7297 }, locationIsApproximate: false,
+  species: [], gear: [], isMine: false, createdAt: '', updatedAt: '',
+}
 
 beforeEach(() => {
   resetMockDb(); setMockLatency(0); setMockFailure(null)
   vi.mocked(getMyProfile).mockReset()
   vi.mocked(getMyProfile).mockResolvedValue(TEST_PROFILE)
+  vi.mocked(getSpot).mockResolvedValue(wharf)
+  vi.mocked(listSpotsInView).mockResolvedValue([])
 })
 
 describe('routing', () => {
@@ -21,20 +32,9 @@ describe('routing', () => {
     expect(await screen.findByRole('heading', { name: 'After-work harbour cast' })).toBeInTheDocument()
   })
 
-  it('opens the spot named in the URL', async () => {
-    renderApp(`/spots/${SEED.spots.musick}`)
-    expect(await screen.findByRole('heading', { name: 'Musick Point' })).toBeInTheDocument()
-  })
-
   it('shows not found for an unknown activity id', async () => {
     renderApp('/activities/does-not-exist')
     expect(await screen.findAllByText('Activity not found')).not.toHaveLength(0)
-  })
-
-  it("does not reveal another user's private spot", async () => {
-    renderApp(`/spots/${SEED.spots.noahPrivate}`)
-    expect(await screen.findAllByText('Spot not found')).not.toHaveLength(0)
-    expect(screen.queryByText('Torbay rocks')).not.toBeInTheDocument()
   })
 
   it('shows a 404 page for unknown paths', async () => {

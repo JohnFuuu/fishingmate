@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { Icon } from '@/components/Icon'
 import { AsyncState } from '@/components/AsyncState'
-import { MapCanvas } from '@/components/MapCanvas'
+import { SpotMap } from '@/components/map/SpotMap'
 import { FishTag, PageHeader } from '@/components/ui'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { useSpot } from './queries'
@@ -13,21 +13,25 @@ export function SpotDetailsPage() {
     <AsyncState query={spot} notFound={<NotFoundPage title="Spot not found" text="This spot doesn’t exist or isn’t shared with you." />}>
       {s => (
         <div>
-          <PageHeader title="Spot details" back="/" />
+          <PageHeader title="Spot details" back="/" action={s.isMine ? <Link to={`/spots/${s.id}/edit`} className="small-outline">Edit</Link> : undefined} />
           <div className="detail-wrap">
             <div>
-              <MapCanvas compact pins={[{ id: s.id, name: s.name, location: s.location, isPrivate: s.visibility === 'private' }]} selectedId={s.id} />
+              <div className="overflow-hidden rounded-2xl">
+                <SpotMap key={s.id} className="h-56" center={s.location} zoom={s.locationIsApproximate ? 13 : 15} label={`Map of ${s.name}`}
+                  pins={[{ id: s.id, name: s.name, location: s.location, isPrivate: s.visibility === 'private', isApproximate: s.locationIsApproximate, isMine: s.isMine }]} selectedId={s.locationIsApproximate ? null : s.id} />
+              </div>
               <div className="mt-5 flex items-start justify-between gap-3">
                 <div><h2 className="detail-title">{s.name}</h2><p className="subtle mt-1"><Icon name="pin" size={15} /> {s.area}, Auckland</p></div>
                 <span className="public-pill">{s.visibility === 'public' ? 'Public' : 'Private'}</span>
               </div>
+              {s.locationIsApproximate && <p className="field-help mt-2">Approximate location (~1 km) — the creator shares only the general area.</p>}
               {s.species.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{s.species.map(f => <FishTag key={f}>{f}</FishTag>)}</div>}
               <section className="content-card mt-5">
                 <h3>About this spot</h3>
                 <p>{s.description || 'No description yet.'}</p>
                 <div className="info-grid">
-                  <div><small>GOOD FOR</small><strong>{s.gear.map(g => g.name).join(' · ') || '—'}</strong></div>
-                  <div><small>LOCATION</small><strong>{s.locationVisibility === 'exact' ? 'Exact pin' : 'Approximate area'}</strong></div>
+                  <div><small>GOOD FOR</small><strong>{s.gear.join(' · ') || '—'}</strong></div>
+                  <div><small>LOCATION</small><strong>{s.locationIsApproximate ? 'Approximate area' : 'Exact pin'}</strong></div>
                 </div>
               </section>
               <section className="content-card mt-4">

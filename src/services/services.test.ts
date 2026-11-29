@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMockDb, setMockLatency, setMockFailure, actAs } from './mock/db'
 import { SEED } from './mock/seed'
-import { createSpot, getSpot, listSpots } from './spots'
 import { createActivity, getActivity, joinActivity, leaveActivity, listActivities, listTodos, addTodo, toggleTodo } from './activities'
 import { listMessages, sendMessage, listConversations, markConversationRead, openDirectConversation } from './messages'
 import { listFriendRequests, respondToFriendRequest, listFriends } from './friends'
@@ -15,29 +14,6 @@ const hour = 3600_000
 const future = (h: number) => new Date(Date.now() + h * hour).toISOString()
 
 beforeEach(() => { resetMockDb(); setMockLatency(0); setMockFailure(null) })
-
-describe('spots', () => {
-  it('defaults new spots to private and keeps notes/species', async () => {
-    const s = await createSpot({ name: 'My ledge', area: 'North Shore', location: { lng: 174.75, lat: -36.8 }, description: 'Low tide only', species: ['Snapper', 'Kahawai'] })
-    expect(s.visibility).toBe('private')
-    expect(s.description).toBe('Low tide only')
-    expect(s.species).toEqual(['Snapper', 'Kahawai'])
-    expect((await getSpot(s.id)).name).toBe('My ledge')
-  })
-  it('rejects invalid coordinates and blank names', async () => {
-    expect(await code(createSpot({ name: 'x', area: 'a', location: { lng: 200, lat: 0 } }))).toBe('INVALID_LOCATION')
-    expect(await code(createSpot({ name: '  ', area: 'a', location: { lng: 174, lat: -36 } }))).toBe('VALIDATION_ERROR')
-  })
-  it("hides other users' private spots", async () => {
-    const ids = (await listSpots()).map(s => s.id)
-    expect(ids).not.toContain(SEED.spots.noahPrivate)
-    expect(await code(getSpot(SEED.spots.noahPrivate))).toBe('SPOT_NOT_FOUND')
-  })
-  it('filters by query and species', async () => {
-    expect((await listSpots({ query: 'musick' })).map(s => s.name)).toEqual(['Musick Point'])
-    expect((await listSpots({ species: 'Trevally' })).every(s => s.species.includes('Trevally'))).toBe(true)
-  })
-})
 
 describe('activities', () => {
   it('requires an existing, viewable spot', async () => {
@@ -115,7 +91,7 @@ describe('messages and friends', () => {
 
 describe('failure injection', () => {
   it('surfaces injected failures as ServiceError', async () => {
-    setMockFailure(op => op === 'spots.list')
-    expect(await code(listSpots())).toBe('NETWORK_ERROR')
+    setMockFailure(op => op === 'activities.list')
+    expect(await code(listActivities())).toBe('NETWORK_ERROR')
   })
 })

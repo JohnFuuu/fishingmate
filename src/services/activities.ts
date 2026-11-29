@@ -24,6 +24,15 @@ export function getActivity(id: string): Promise<ActivitySummary> {
 
 export function createActivity(input: NewActivityInput): Promise<ActivitySummary> {
   return run('activities.create', db => {
+    // P3→P4 bridge: real spots live in Supabase; keep a snapshot so demo activities can reference them.
+    if (input.spot && input.spot.id === input.spotId && !db.spots.some(s => s.id === input.spotId)) {
+      const now = nowIso()
+      db.spots.push({
+        id: input.spot.id, createdBy: db.viewerId, regionCode: 'NZ-AUK', name: input.spot.name, area: input.spot.area, description: '',
+        location: { lng: 0, lat: 0 }, locationVisibility: 'exact', accessNotes: null, safetyNotes: null, visibility: input.spot.visibility,
+        status: 'published', species: [], gear: [], createdAt: now, updatedAt: now, real: true,
+      })
+    }
     if (!canViewSpot(db, input.spotId, db.viewerId)) throw new ServiceError('SPOT_NOT_FOUND', 'Choose a spot you have access to.')
     const title = input.title.trim()
     if (!title) throw new ServiceError('VALIDATION_ERROR', 'Give your activity a name.', { fields: ['title'] })

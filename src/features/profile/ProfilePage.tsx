@@ -8,12 +8,15 @@ import { signOut } from '@/services/auth'
 import { errorMessage } from '@/services/errors'
 import { useNotifications } from '@/features/notifications/queries'
 import { useMyProfile, useProfileStats } from './queries'
+import { useMySpotCount } from '@/features/spots/queries'
+import { useAuth } from '@/app/AuthProvider'
 
 export function ProfilePage() {
   const navigate = useNavigate()
   const toast = useToast()
   const profile = useMyProfile()
   const stats = useProfileStats()
+  const spotCount = useMySpotCount(useAuth().status === 'signedIn')
   const unread = useNotifications().data?.filter(n => !n.readAt).length ?? 0
 
   async function handleSignOut() {
@@ -35,8 +38,8 @@ export function ProfilePage() {
             </div>
           )}
         </AsyncState>
-        <div className="stats" title="Demo numbers until spots, activities and friends are connected">
-          <div><b>{stats.data?.spots ?? '–'}</b><span>Spots (demo)</span></div>
+        <div className="stats" title="Activities and friends are demo numbers until they are connected">
+          <div><b>{spotCount.data ?? '–'}</b><span>Spots</span></div>
           <div><b>{stats.data?.activities ?? '–'}</b><span>Activities (demo)</span></div>
           <div><b>{stats.data?.friends ?? '–'}</b><span>Friends (demo)</span></div>
         </div>

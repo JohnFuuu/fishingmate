@@ -57,7 +57,7 @@ function ActivityDetails({ a }: { a: ActivitySummary }) {
               <div className="spot-icon"><Icon name={a.spotVisible ? 'pin' : 'lock'} /></div>
               <div className="flex-1">
                 <small className="eyebrow">FISHING SPOT</small>
-                <h3>{a.spotVisible ? <Link to={`/spots/${a.spot.id}`}>{a.spot.name}</Link> : a.spot.name}</h3>
+                <h3>{a.spot.linkable ? <Link to={`/spots/${a.spot.id}`}>{a.spot.name}</Link> : a.spot.name}</h3>
                 <p>{a.spot.area}</p>
               </div>
             </div>

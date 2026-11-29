@@ -2,7 +2,7 @@ import type { RouteObject } from 'react-router'
 import { AppShell } from './AppShell'
 import { DiscoverPage } from '@/features/spots/DiscoverPage'
 import { SpotDetailsPage } from '@/features/spots/SpotDetailsPage'
-import { CreateSpotPage } from '@/features/spots/CreateSpotPage'
+import { CreateSpotPage, EditSpotPage } from '@/features/spots/SpotFormPage'
 import { ActivitiesPage } from '@/features/activities/ActivitiesPage'
 import { ActivityDetailsPage } from '@/features/activities/ActivityDetailsPage'
 import { CreateActivityPage } from '@/features/activities/CreateActivityPage'
@@ -35,6 +35,7 @@ export const routes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { path: 'spots/new', element: <CreateSpotPage /> },
+          { path: 'spots/:spotId/edit', element: <EditSpotPage /> },
           { path: 'activities/new', element: <CreateActivityPage /> },
           { path: 'messages', element: <MessagesPage /> },
           { path: 'messages/:conversationId', element: <ConversationPage /> },
