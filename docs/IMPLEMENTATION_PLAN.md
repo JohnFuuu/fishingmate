@@ -89,8 +89,8 @@ Done when: every page reachable by URL, prototype flows still work, `tsc`, Vites
 ## Progress
 
 - [x] P1 Foundation & refactor — 2026-11-28 (plan: `docs/superpowers/plans/2026-11-28-p1-foundation.md`)
-- [ ] P2 Supabase + auth + profiles
-- [ ] P3 Spots & map
+- [x] P2 Supabase + auth + profiles — 2026-11-29 (branch p2-auth-profiles; merge pending)
+- [x] P3 Spots & map — 2026-11-30 (branch p3-spots-map; MapLibre + OpenFreeMap)
 - [ ] P4 Activities & to-dos
 - [ ] P5 Friends & DMs
 - [ ] P6 Tides & notifications
